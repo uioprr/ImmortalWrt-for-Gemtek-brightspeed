@@ -224,7 +224,11 @@ jobs:
           if [ -n "$failed_pkg" ]; then
             echo "=== Rebuilding $failed_pkg with V=s ==="
             retry_status=0
-            make "${failed_pkg}/compile" BUILD_LOG=1 V=s -j1 2>&1 | tee build-verbose.log || retry_status=$?
+            if [ "$failed_pkg" = "target/linux" ]; then
+              make target/linux/install V=s -j1 2>&1 | tee build-verbose.log || retry_status=$?
+            else
+              make "${failed_pkg}/compile" BUILD_LOG=1 V=s -j1 2>&1 | tee build-verbose.log || retry_status=$?
+            fi
             echo "=== First errors in build-verbose.log ==="
             grep -nE "error:|Error [0-9]|FAILED|Patch failed|No rule to make target" build-verbose.log | head -40 || true
             echo "=== tail of build-verbose.log ==="
@@ -271,6 +275,14 @@ jobs:
             bash scripts/summarize-build-errors.sh build.log || true
             tail -100 build.log
           fi
+          echo "=== Disk usage ==="
+          df -h / || true
+          du -sh build_dir staging_dir dl 2>/dev/null || true
+          echo "=== Recent build logs ==="
+          find logs -type f -name '*.txt' 2>/dev/null | sort | tail -20 || true
+          for f in logs/target/linux/*install*.txt logs/target/linux/*install*.log; do
+            [ -f "$f" ] && { echo "--- $f"; tail -120 "$f"; }
+          done || true
           echo "=== List all files in bin/targets/airoha/an7581/ ==="
           ls -la bin/targets/airoha/an7581/ 2>/dev/null || echo "No files found in an7581 directory"
           echo "=== List all files in bin/targets/airoha/ ==="
@@ -284,6 +296,7 @@ jobs:
             download.log
             build.log
             build-verbose.log
+            logs/
             bin/targets/airoha/an7581/*.itb
             bin/targets/airoha/an7581/*manifest
             bin/targets/airoha/an7581/config.buildinfo

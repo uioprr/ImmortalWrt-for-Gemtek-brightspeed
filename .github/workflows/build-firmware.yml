@@ -91,6 +91,10 @@ jobs:
           mkdir -p target/linux/airoha/patches-6.18
           cp -v fork-overlay/local/patches/target/linux/airoha/patches-6.18/9999-47-*.patch \
             target/linux/airoha/patches-6.18/
+          # 2026-12-30：上游 patches/feeds 里 argon/luci/rtp2httpd 的补丁对未 pin 的
+          # feed HEAD 已失效，用本地重基后的版本覆盖；feed 补丁脚本换成容忍陈旧补丁的版本
+          cp -a fork-overlay/local/patches/feeds/. patches/feeds/
+          cp -v fork-overlay/local/scripts/apply-feed-patches.sh scripts/apply-feed-patches.sh
           echo "UPSTREAM_SHA=$(git rev-parse HEAD)"
           echo "UPSTREAM_SUBJECT=$(git log -1 --format=%s)"
           echo "OVERLAY_SHA=$(git -C fork-overlay rev-parse HEAD)"
@@ -98,7 +102,7 @@ jobs:
       - name: Setup build environment
         run: |
           sudo apt update
-          sudo apt install -y build-essential clang llvm libclang-dev libbpf-dev cmake pkg-config curl xz-utils zstd gcc g++ binutils bzip2 gawk gettext git libncurses-dev libssl-dev python3 python3-setuptools rsync unzip wget xsltproc zlib1g-dev file which perl sed make
+          sudo apt install -y build-essential clang llvm libclang-dev libbpf-dev cmake pkg-config curl xz-utils zstd gcc g++ binutils bzip2 gawk gettext git libncurses-dev libssl-dev python3 python3-setuptools rsync unzip wget xsltproc zlib1g-dev file which perl sed make patch
 
       - name: Install feeds
         run: |

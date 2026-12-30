@@ -116,6 +116,31 @@ jobs:
       - name: Apply feed patches
         run: FEED_PATCHES_STRICT=1 bash scripts/apply-feed-patches.sh
 
+      - name: Allow online cargo fetch for onu_config Rust packages
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for rel in ('feeds/onu_config/airoha-pon-daemons/Makefile',
+                      'feeds/onu_config/airoha-ponctl/Makefile'):
+              path = Path(rel)
+              if not path.exists():
+                  continue
+              text = path.read_text()
+              if 'PKG_SKIP_DOWNLOAD' in text:
+                  continue
+              needle = 'include $(INCLUDE_DIR)/rust-package.mk\n'
+              if needle not in text:
+                  print(f'skip {rel}: rust-package.mk include not found')
+                  continue
+              text = text.replace(
+                  needle,
+                  needle + '\n# feed has no cargo vendor tarball; let cargo fetch crates\nPKG_SKIP_DOWNLOAD:=1\n',
+                  1,
+              )
+              path.write_text(text)
+              print(f'patched {rel}')
+          PY
+
       - name: Move WireGuard menu entry into VPN menu
         run: |
           menu=feeds/luci/protocols/luci-proto-wireguard/root/usr/share/luci/menu.d/luci-proto-wireguard.json

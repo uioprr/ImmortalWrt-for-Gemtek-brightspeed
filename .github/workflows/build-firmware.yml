@@ -99,6 +99,25 @@ jobs:
           echo "UPSTREAM_SUBJECT=$(git log -1 --format=%s)"
           echo "OVERLAY_SHA=$(git -C fork-overlay rev-parse HEAD)"
 
+      - name: Restore Build/gzip image command removed upstream
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('include/image-commands.mk')
+          s = p.read_text()
+          if 'define Build/gzip\n' in s:
+              print('Build/gzip already present')
+          else:
+              anchor = 'define Build/gzip-filename\n'
+              assert anchor in s, 'gzip-filename anchor missing'
+              block = ('define Build/gzip\n'
+                       '\t$(STAGING_DIR_HOST)/bin/gzip -f -9n -c $@ $(1) > $@.new\n'
+                       '\t@mv $@.new $@\n'
+                       'endef\n\n')
+              p.write_text(s.replace(anchor, block + anchor, 1))
+              print('restored Build/gzip in include/image-commands.mk')
+          PY
+
       - name: Setup build environment
         run: |
           sudo apt update

@@ -13,6 +13,7 @@ REQUIRED = [
     'kmod-wireguard',
     'wireguard-tools',
     'luci-proto-wireguard',
+    'luci-theme-argon',
 ]
 
 FORBIDDEN = [

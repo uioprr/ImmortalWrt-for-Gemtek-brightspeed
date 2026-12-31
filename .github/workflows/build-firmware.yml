@@ -197,6 +197,8 @@ jobs:
           grep -q '^CONFIG_VERSION_DIST="ImmortalWrt naoki66 ' .config
           grep -q "^CONFIG_VERSION_PRODUCT=\"${DEVICE_MODEL}\"" .config
           grep -q '^CONFIG_VERSION_NUMBER="' .config
+          grep -q '^CONFIG_USE_RUST_TOOLCHAIN=y$' .config
+          grep -q '^CONFIG_RUST_TOOLCHAIN_PREBUILT=y$' .config
           grep -E 'CONFIG_(IMAGEOPT|EXTRA_IMAGE_NAME|VERSIONOPT|VERSION_DIST|VERSION_PRODUCT|VERSION_NUMBER|VERSION_CODE|VERSION_FILENAMES|VERSION_CODE_FILENAMES)[= ]' .config
 
       # honk-core is a pinned prebuilt archive downloaded and hash-verified by
@@ -335,7 +337,7 @@ jobs:
       - name: Checkout fork
         uses: actions/checkout@v6
         with:
-          fetch-depth: 0
+          fetch-depth: 1
 
       - name: Download build artifacts
         uses: actions/download-artifact@v6
@@ -354,6 +356,12 @@ jobs:
             echo "Found $found ($(du -h "$found" | cut -f1))"
           done
           find dist -type f -name '*.itb' -print
+
+      - name: Collect release assets
+        run: |
+          mkdir -p release-assets
+          find dist -type f -name '*.itb' -size +0c -exec cp -v {} release-assets/ \;
+          ls -la release-assets
 
       - name: Build release body
         id: release_body
@@ -394,6 +402,6 @@ jobs:
           draft: false
           prerelease: ${{ inputs.release_type == 'prerelease' }}
           files: |
-            dist/*/*.itb
+            release-assets/*.itb
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
